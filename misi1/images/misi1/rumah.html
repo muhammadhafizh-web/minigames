@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Misi Rumah</title>
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  width: 100vw;
+  background: url('images/bg_rumah.jpg') no-repeat center center;
+  background-size: cover;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Popup instruksi */
+#popup {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+#popup .content {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: left;
+  width: 500px;
+}
+#popup button {
+  margin-top: 20px;
+  padding: 10px 20px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Benda */
+.item {
+  position: absolute;
+  cursor: pointer;
+  width: 100px;
+  z-index: 2;
+  transition: transform 0.3s;
+}
+.item.found {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Animasi skor */
+.plusOne {
+  position: absolute;
+  color: yellow;
+  font-weight: bold;
+  font-size: 20px;
+  animation: rise 1s ease-out forwards;
+  z-index: 5;
+}
+@keyframes rise {
+  from {opacity: 1; transform: translateY(0);}
+  to {opacity: 0; transform: translateY(-40px);}
+}
+
+/* Highlight hint */
+.highlight {
+  animation: blink 1s infinite;
+  border: 3px solid red;
+  border-radius: 10px;
+}
+@keyframes blink {
+  0% {box-shadow: 0 0 10px red;}
+  50% {box-shadow: 0 0 20px yellow;}
+  100% {box-shadow: 0 0 10px red;}
+}
+
+/* Panel status */
+#status {
+  position: fixed;
+  top: 10px; left: 10px;
+  background: rgba(255,255,255,0.8);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  z-index: 3;
+}
+
+/* Daftar benda di kiri */
+#daftarBenda {
+  position: fixed;
+  top: 100px; left: 10px;
+  background: rgba(255,255,255,0.9);
+  padding: 10px 15px;
+  border-radius: 12px;
+  z-index: 3;
+}
+#daftarBenda li {
+  list-style: none;
+  margin: 3px 0;
+}
+#daftarBenda li.found {
+  color: green;
+  text-decoration: line-through;
+}
+
+/* Tombol */
+#hintBtn, #nextBtn {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  font-size: 18px;
+  background: orange;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 3;
+}
+#nextBtn {
+  left: auto;
+  right: 20px;
+  background: green;
+  display: none;
+}
+#hintBtn:disabled {
+  background: gray;
+  cursor: not-allowed;
+}
+</style>
+</head>
+<body>
+
+<!-- POPUP INSTRUKSI -->
+<div id="popup">
+  <div class="content">
+    <h2>Misi Rumah</h2>
+    <p>Waktu: <b>7 menit</b></p>
+    <p>Kumpulkan <b>6 benda</b> yang tersembunyi di kelas.</p>
+    <p><b>Aturan Skor:</b></p>
+    <ul>
+      <li>Menemukan benda secara langsung skor <b>+1</b></li>
+      <li>Menemukan benda menggunakan tombol <b>Hint</b> skor <b>+0.5</b></li>
+    </ul>
+    <p>Jika semua benda ditemukan sebelum waktu habis tombol <b>Lanjut ke Klasifikasi</b> muncul.</p>
+    <p>Jika waktu habis sebelum semua benda ditemukan permainan otomatis lanjut ke klasifikasi.</p>
+    <p>Jika siap, klik tombol <b>Mulai</b>!</p>
+    <button id="startBtn">Mulai</button>
+  </div>
+</div>
+
+<!-- Status -->
+<div id="status">
+  ⏱️ Waktu: <span id="timer">07:00</span><br>
+  🎯 Skor: <span id="score">0</span>
+</div>
+
+<!-- Daftar Benda -->
+<ul id="daftarBenda">
+  <li id="check_piring">Piring</li>
+  <li id="check_gelas">Gelas</li>
+  <li id="check_topi">Topi</li>
+  <li id="check_sendok">Sendok</li>
+  <li id="check_garpu">Garpu</li>
+  <li id="check_kunci">Kunci</li>
+</ul>
+
+<!-- Tombol -->
+<button id="hintBtn">Hint (2)</button>
+<button id="nextBtn">Lanjut ke Klasifikasi</button>
+
+<!-- Benda tersembunyi -->
+<img src="images/benda/piring.png" class="item" id="piring">
+<img src="images/benda/gelas.png" class="item" id="gelas">
+<img src="images/benda/topi.png" class="item" id="topi">
+<img src="images/benda/sendok.png" class="item" id="sendok">
+<img src="images/benda/garpu.png" class="item" id="garpu">
+<img src="images/benda/kunci.png" class="item" id="kunci">
+
+<script>
+let score = 0;
+let foundItems = [];
+let hintCount = 2;
+let timeLeft = 7*60; // 7 menit
+let hintActiveItem = null;
+
+// Posisi acak (tidak di belakang daftar benda)
+function randomizeItems(){
+  const daftarWidth = document.getElementById("daftarBenda").offsetWidth + 20;
+  const daftarHeight = 0; 
+  document.querySelectorAll(".item").forEach(item=>{
+    let x = Math.random() * (window.innerWidth - daftarWidth - 120) + daftarWidth;
+    let y = Math.random() * (window.innerHeight - 200) + 80;
+    item.style.left = x+"px";
+    item.style.top = y+"px";
+  });
+}
+
+// Popup Mulai
+document.getElementById("startBtn").addEventListener("click", ()=>{
+  document.getElementById("popup").style.display = "none";
+  randomizeItems();
+  startTimer();
+});
+
+// Timer
+function startTimer(){
+  let timer = setInterval(()=>{
+    let minutes = Math.floor(timeLeft/60);
+    let seconds = timeLeft % 60;
+    document.getElementById("timer").innerText = 
+      `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+    if(timeLeft <= 0){
+      clearInterval(timer);
+      window.location.href="klasifikasi.html"; // otomatis lanjut
+    }
+    timeLeft--;
+  },1000);
+}
+
+// Klik benda
+document.querySelectorAll(".item").forEach(item=>{
+  item.addEventListener("click", ()=>{
+    if(!foundItems.includes(item.id)){
+      foundItems.push(item.id);
+
+      let points = (item === hintActiveItem) ? 0.5 : 1;
+      score += points;
+      document.getElementById("score").innerText = score;
+
+      item.classList.add("found");
+      document.getElementById("check_"+item.id).classList.add("found");
+
+      // Animasi skor
+      let plus = document.createElement("div");
+      plus.className="plusOne";
+      plus.innerText = (points===1) ? "+1" : "+0.5";
+      plus.style.left = (item.offsetLeft+20)+"px";
+      plus.style.top = (item.offsetTop-10)+"px";
+      document.body.appendChild(plus);
+      setTimeout(()=>plus.remove(),1000);
+
+      if(item === hintActiveItem) hintActiveItem = null;
+
+      if(foundItems.length === 6){
+        document.getElementById("nextBtn").style.display = "block";
+      }
+    }
+  });
+});
+
+// Tombol Next
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  window.location.href="klasifikasi.html";
+});
+
+// Hint
+document.getElementById("hintBtn").addEventListener("click", ()=>{
+  if(hintCount > 0){
+    let remaining = Array.from(document.querySelectorAll(".item"))
+      .filter(el => !foundItems.includes(el.id));
+    if(remaining.length > 0){
+      let target = remaining[Math.floor(Math.random()*remaining.length)];
+      hintActiveItem = target;
+      target.classList.add("highlight");
+      setTimeout(()=> target.classList.remove("highlight"),4000);
+    }
+    hintCount--;
+    document.getElementById("hintBtn").innerText="Hint ("+hintCount+")";
+    if(hintCount<=0) document.getElementById("hintBtn").disabled=true;
+  }
+});
+</script>
+</body>
+</html>

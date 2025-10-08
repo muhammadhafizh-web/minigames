@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leve l - Cari Benda untuk Rangkaian Listrik</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Comic Sans MS', sans-serif;
+    background: url('images/background.jpg') no-repeat center center;
+    background-size: cover;
+    height: 100vh;
+    color: white;
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: stretch;
+  }
+
+  /* Magneto di sisi kiri */
+  .sidebar {
+    width: 15%;
+    background: rgba(63, 62, 62, 0.76);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: start;
+    border-right: 3px solid rgba(255, 255, 255, 0);
+  }
+
+  .sidebar img {
+    width: 120px;
+    margin-bottom: 10px;
+  }
+
+  .sidebar p {
+    text-align: center;
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+
+  #timer, #score {
+    font-size: 20px;
+    margin: 5px;
+  }
+
+  button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    font-size: 16px;
+    border: none;
+    border-radius: 10px;
+    background-color: #05161b;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background-color: #009dd1;
+  }
+
+  /* Grid Game */
+  .game-area {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(6, 100px);
+    grid-template-rows: repeat(6, 100px);
+    gap: 5px;
+    justify-content: center;
+  }
+
+  .card {
+    width: 100px;
+    height: 100px;
+    background-color: #a59f9f;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.2s;
+  }
+
+  .card img {
+    width: 60%;
+    height: 60%;
+    object-fit: contain;
+    display: none;
+  }
+
+  .card.flipped img {
+    display: block;
+  }
+
+  .card.flipped {
+    background-color: rgb(247, 247, 247);
+    transform: scale(1.05);
+  }
+</style>
+</head>
+<body>
+  <div class="sidebar">
+    <img src="images/magneto.png" alt="Magneto">
+    <p id="petunjuk">Cari benda-benda yang akan digunakan untuk merangkai listrik ya! Jika benar, kamu akan mendapat skor, namun jika salah tidak mendapat skor</p>
+    <p id="timer">🕓 Waktu: 10:00</p>
+    <p id="score">⭐ Skor: 0</p>
+    <button id="resetBtn">🔄 Ulangi</button>
+  </div>
+
+  <div class="game-area">
+    <div class="grid" id="grid"></div>
+  </div>
+
+<script>
+// ==================== Variabel Utama =====================
+const bendaList = [
+  "baterai", "lampu_off", "kabel", "saklar_off", "resistor",
+  "kunci", "paper_klip", "gunting", "paku",
+  "pensil", "pulpen", "penghapus", "tempat_pensil",
+  "piring", "sendok", "garpu", "botol", "gelas"
+];
+
+let cards = [];
+let flippedCards = [];
+let score = 0;
+let timeLeft = 600; // 10 menit = 600 detik
+const grid = document.getElementById("grid");
+const scoreDisplay = document.getElementById("score");
+const timerDisplay = document.getElementById("timer");
+
+// ==================== Suara Magneto =====================
+window.onload = () => {
+  const msg = new SpeechSynthesisUtterance("Cari benda-benda yang akan digunakan untuk merangkai listrik ya! Jika benda benar kamu akan mendapat skor namun jika salah tidak mendapat skor");
+  msg.lang = "id-ID";
+  //speechSynthesis.speak(msg);
+  generateCards();
+  startTimer();
+};
+
+// ==================== Membuat Grid =====================
+function generateCards() {
+  // duplikasi semua benda agar berpasangan
+  const allItems = [...bendaList, ...bendaList];
+  // acak posisi
+  allItems.sort(() => Math.random() - 0.5);
+
+  allItems.forEach(item => {
+    const card = document.createElement("div");
+    card.classList.add("card");
+    card.dataset.name = item;
+
+    const img = document.createElement("img");
+    img.src = `images/${item}.png`;
+    card.appendChild(img);
+
+    card.addEventListener("click", flipCard);
+    grid.appendChild(card);
+    cards.push(card);
+  });
+}
+
+// ==================== Fungsi Flip =====================
+function flipCard() {
+  if (this.classList.contains("flipped") || flippedCards.length === 2) return;
+
+  this.classList.add("flipped");
+  flippedCards.push(this);
+
+  if (flippedCards.length === 2) {
+    setTimeout(checkMatch, 700);
+  }
+}
+
+// ==================== Cek Kecocokan =====================
+function checkMatch() {
+  const [card1, card2] = flippedCards;
+
+  if (card1.dataset.name === card2.dataset.name) {
+    // Daftar benda yang termasuk komponen listrik
+    const bendaListrik = ["baterai", "kabel", "lampu", "saklar", "resistor"];
+
+    // Jika pasangan benar DAN termasuk benda listrik → beri skor
+    if (bendaListrik.includes(card2.dataset.name)) {
+      score += 10;
+      scoreDisplay.textContent = "⭐ Skor: " + score;
+    }
+
+    // Tetap biarkan kartu tetap terbuka
+    flippedCards = [];
+  } else {
+    // Kalau salah → tutup kembali
+    setTimeout(() => {
+      card1.classList.remove("flipped");
+      card2.classList.remove("flipped");
+      flippedCards = [];
+    }, 800);
+  }
+
+  // Cek apakah semua kartu sudah terbuka
+  if (document.querySelectorAll(".card.flipped").length === cards.length) {
+    endGame();
+  }
+}
+
+
+// ==================== Timer =====================
+function startTimer() {
+  const countdown = setInterval(() => {
+    timeLeft--;
+    const minutes = Math.floor(timeLeft / 60);
+    const seconds = timeLeft % 60;
+    timerDisplay.textContent = `🕓 Waktu: ${minutes}:${seconds.toString().padStart(2, "0")}`;
+
+    if (timeLeft <= 0) {
+      clearInterval(countdown);
+      endGame();
+    }
+  }, 1000);
+}
+
+// ==================== Akhiri Game =====================
+function endGame() {
+  speechSynthesis.cancel();
+  const msg = new SpeechSynthesisUtterance("Wah hebat! Sekarang waktunya kamu merangkai listrik!");
+  msg.lang = "id-ID";
+  speechSynthesis.speak(msg);
+  localStorage.setItem("score_level1", score);
+
+
+  setTimeout(() => {
+    window.location.href = "level2_rangkai_sirkuit.html";
+  }, 5000);
+}
+
+// ==================== Reset Game =====================
+document.getElementById("resetBtn").addEventListener("click", () => {
+  speechSynthesis.cancel();
+  window.location.reload();
+});
+</script>
+</body>
+</html>

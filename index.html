@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ElectroMag Adventure</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      background: #0b0f1a;
+      background-image: url("images/background.png");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 40px 60px;
+      border-radius: 20px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+      max-width: 1000px;
+      gap: 40px;
+    }
+
+    .left {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+    }
+
+    .left img {
+      width: 280px;
+      max-width: 100%;
+    }
+
+    .right {
+      flex: 1.2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .logo-row img {
+      width: 300px; /* ukuran logo */
+      margin-bottom: 5px;
+    }
+
+    .tagline {
+      font-style: italic;
+      color: #d0d0d0;
+      margin-bottom: 16px;
+      font-size: 18px;
+    }
+
+    .desc {
+      line-height: 1.6;
+      font-size: 16px;
+      color: #e0e0e0;
+      margin-bottom: 20px;
+      text-align: justify;
+    }
+
+    .missions {
+      display: grid;
+      grid-template-columns: 1fr 1fr; /* 2 kolom */
+      gap: 16px;
+      width: 100%;
+      max-width: 500px;
+    }
+
+.mission {
+  display: inline-block;
+  text-decoration: none;     /* 🚫 hilangkan garis bawah */
+  color: #fff;               /* ⚪ teks jadi putih */
+  padding: 12px 20px;
+  margin: 8px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  text-align: center;
+  transition: background 0.3s, transform 0.2s;
+}
+
+.mission:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(1.05);
+  color: #fff;               /* tetap putih saat hover */
+  text-decoration: none;     /* pastikan hover tidak munculkan garis bawah */
+}
+
+
+    .mission:hover {
+      transform: scale(1.05);
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    @media (max-width: 800px) {
+      .container {
+        flex-direction: column;
+        padding: 20px;
+      }
+      .left img {
+        width: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Magneto di kiri -->
+    <div class="left">
+      <img src="images/magneto.png" alt="Magneto - Pemandu" />
+    </div>
+
+    <!-- Logo + teks di kanan -->
+    <div class="right">
+      <div class="logo-row">
+        <img src="images/logo.png" alt="Logo ElectroMag" />
+      </div>
+      <div class="tagline">Jelajahi Dunia Magnet &amp; Listrik dengan Misi Seru!</div>
+      <p class="desc">
+        <b>ElectroMag Adventure</b> adalah petualangan edukatif berbasis misi yang mengajak pemain menjelajahi dunia magnet, listrik, dan teknologi untuk kehidupan. Melalui empat misi seru, pemain akan belajar konsep Magnet Listrik sekaligus melihat penerapannya teknologi dalam kehidupan sehari-hari hingga masa depan. Setiap misi menghadirkan tantangan interaktif, percobaan sederhana, dan pengetahuan baru yang dikemas dalam suasana futuristik. Tujuan game ini adalah membantu siswa memahami konsep magnet dan listrik secara praktis, kritis, dan kreatif melalui pengalaman belajar berbasis petualangan.
+      </p>
+
+<div class="missions">
+  <a href="misi1/index_misi1.html" class="mission">Misi 1 — Magnet Ajaib</a>
+  <a href="misi2/index_misi2.html" class="mission">Misi 2 — Listrik</a>
+  <a href="misi3/scene1.html" class="mission">Misi 3 — Teknologi Kehidupan</a>
+  <a href="misi4/kenalanenergi.html" class="mission">Misi 4 — Kota Energi Masa Depan</a>
+</div>
+<button id="startAudio" 
+        style="position:fixed; bottom:20px; right:20px; 
+               padding:10px 20px; font-size:16px; border:none;
+               background:#2ecc71; color:white; border-radius:8px; 
+               cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3);">
+  🔊 Play
+</button>
+
+<audio id="bgm" src="audio/petualangan_elektro.mp3"></audio>
+
+<script>
+  const btn = document.getElementById('startAudio');
+  const bgm = document.getElementById('bgm');
+
+  btn.addEventListener('click', () => {
+    if (bgm.paused) {
+      bgm.play();
+      btn.textContent = 'Pause';
+    } else {
+      bgm.pause();
+      btn.textContent = 'Play';
+    }
+  });
+</script>
+
+</body>
+</html>

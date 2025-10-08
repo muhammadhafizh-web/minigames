@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Petualangan Energi</title>
+    <style>
+        /* General Styling & Background */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-image: url('suasanarumah.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            overflow: hidden; /* Mencegah scroll */
+            user-select: none;
+        }
+
+        /* Container utama untuk elemen game */
+        #game-world {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Tombol-tombol di bagian atas */
+        .top-ui-container {
+            position: absolute;
+            top: 15px;
+            width: 100%;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+        
+        .top-ui-container .left-buttons,
+        .top-ui-container .right-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ui-button {
+            background-color: #ff9800;
+            color: white;
+            border: 2px solid #e65100;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: background-color 0.2s, transform 0.2s;
+        }
+
+        .ui-button:hover {
+            background-color: #f57c00;
+            transform: translateY(-2px);
+        }
+
+        /* Panel Petunjuk */
+        #petunjuk-panel {
+            position: absolute;
+            top: 65px; /* Tepat di bawah tombol */
+            left: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border: 2px solid #ff9800;
+            border-radius: 10px;
+            padding: 20px;
+            width: 350px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            z-index: 99;
+            transform: translateY(-120%);
+            transition: transform 0.5s ease-in-out;
+        }
+        
+        #petunjuk-panel.show {
+            transform: translateY(0);
+        }
+
+        /* Area untuk item yang bisa di-drag */
+        #draggable-items {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .item {
+            position: absolute; /* Untuk posisi acak */
+            width: 100px;
+            height: 100px;
+            cursor: grab;
+            transition: transform 0.2s, box-shadow 0.3s;
+        }
+        
+        .item:hover {
+            transform: scale(1.1);
+        }
+
+        .item.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+        
+        .item.hint-glow {
+            box-shadow: 0 0 15px 5px #ffff00, 0 0 25px 10px #ffcc00;
+            border-radius: 50%;
+        }
+
+        /* Area drop (box) */
+        #drop-area {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 250px;
+            height: 180px;
+            background-image: url('box.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            cursor: move;
+            z-index: 50;
+        }
+        
+        #drop-area.hovered {
+            filter: brightness(1.1) drop-shadow(0 0 10px rgba(0, 255, 0, 0.7));
+        }
+
+        /* Kuis dan Modal (Pop-up) - Sama seperti sebelumnya */
+        #quiz-container { display: none; /* Kuis kini muncul di modal */ }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background-color: #fefefe; padding: 30px; border-radius: 15px; width: 90%; max-width: 500px; text-align: center; }
+        .modal-content.correct { border-left: 10px solid #28a745; }
+        .modal-content.wrong { border-left: 10px solid #dc3545; }
+        .modal-message { font-size: 1.2em; margin-bottom: 20px; }
+        .modal-explanation { font-size: 1em; color: #555; text-align: left; margin-top: 15px; }
+        .modal-options button { background-color: #007bff; color: white; border: none; padding: 12px 24px; margin: 5px; border-radius: 8px; cursor: pointer; font-size: 1em; }
+        .modal-options button:hover { background-color: #0056b3; }
+        #score-board { position: absolute; top: 80px; right: 20px; font-size: 1.8em; font-weight: bold; color: white; text-shadow: 2px 2px 4px #000; }
+    </style>
+</head>
+<body>
+
+    <div id="game-world">
+        <div class="top-ui-container">
+            <div class="left-buttons">
+                <button id="petunjuk-btn" class="ui-button">Petunjuk Permainan</button>
+                <button id="lanjut-btn" class="ui-button">Lanjut</button>
+            </div>
+            <div class="right-buttons">
+                <button id="hint-btn" class="ui-button">HINT</button>
+                <button id="reset-btn" class="ui-button">RESET</button>
+            </div>
+        </div>
+
+        <div id="petunjuk-panel">
+            <h4>Pada halaman ini Anda diminta untuk menemukan objek yang menggunakan energi:</h4>
+            <ol>
+                <li>Kompor Gas</li>
+                <li>Senter Pompa</li>
+                <li>Panel Surya</li>
+                <li>Turbin Angin</li>
+                <li>Kayu Bakar</li>
+                <li>Baterai Aki</li>
+                <li>Pemanas Ruangan</li>
+            </ol>
+            <h4>Kemudian Anda dapat melakukan:</h4>
+            <ol>
+                <li>Tarik dan lepas setiap alat ke dalam kotak.</li>
+                <li>Jawab pertanyaan yang muncul.</li>
+                <li>Klik tombol <b>Hint</b> di kanan atas untuk mendapatkan bantuan (Alat akan bersinar jika tombol diklik).</li>
+            </ol>
+        </div>
+
+        <div id="draggable-items"></div>
+        
+        <div id="drop-area"></div>
+
+        <div id="score-board">Poin: 0</div>
+    </div>
+    
+    <div id="quiz-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-message"></h2>
+            <div class="modal-options"></div>
+            <p class="modal-explanation"></p>
+            <button id="continue-btn" class="ui-button" style="display: none; margin-top: 20px;">Lanjutkan</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Data Kuis (tidak berubah)
+            const quizData = [
+                { id: 'accu', src: 'accu.png', question: "Kamu berhasil memasukkan baterai dan aki, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Kimia", "Energi Matahari"], answer: "Energi Kimia", explanation: "Aki menggunakan energi kimia karena di dalamnya terjadi reaksi kimia..." },
+                { id: 'komporgas', src: 'komporgas.png', question: "Kamu berhasil memasukkan Kompor Gas dan Tabung Gas, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Angin", "Energi Gas"], answer: "Energi Gas", explanation: "Kompor gas menggunakan energi kimia dari gas (LPG)..." },
+                { id: 'senterpompa', src: 'senterpompa.png', question: "Kamu berhasil memasukkan Senter Pompa, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Thermal", "Energi Kinetik"], answer: "Energi Kinetik", explanation: "Senter pompa menggunakan energi kinetik dari gerakan tangan..." },
+                { id: 'solarpanel', src: 'solarpanel.png', question: "Kamu berhasil memasukkan Panel Surya, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Matahari", "Energi Biomassa"], answer: "Energi Matahari", explanation: "Panel surya menggunakan energi cahaya matahari..." },
+                { id: 'windturbine', src: 'windturbine.png', question: "Kamu berhasil memasukkan Turbin Angin, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Gas", "Energi Angin"], answer: "Energi Angin", explanation: "Turbin angin menggunakan energi angin untuk memutar baling-baling..." },
+                { id: 'kayubakar', src: 'kayubakar.png', question: "Kamu berhasil memasukkan Kayu Bakar, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Biomassa", "Energi Angin"], answer: "Energi Biomassa", explanation: "Kayu bakar menggunakan energi biomassa..." },
+                { id: 'spaceheater', src: 'spaceheater.png', question: "Kamu berhasil memasukkan Pemanas Ruangan, kira-kira energi apa yang digunakan, yaa ?", options: ["Energi Air", "Energi Thermal"], answer: "Energi Thermal", explanation: "Pemanas ruangan menggunakan energi termal..." }
+            ];
+            let activeQuizData = [...quizData];
+
+            // Elemen DOM
+            const draggableItemsContainer = document.getElementById('draggable-items');
+            const dropArea = document.getElementById('drop-area');
+            const scoreBoard = document.getElementById('score-board');
+            const modal = document.getElementById('quiz-modal');
+            const modalMessage = modal.querySelector('.modal-message');
+            const modalOptions = modal.querySelector('.modal-options');
+            const modalExplanation = modal.querySelector('.modal-explanation');
+            const continueBtn = document.getElementById('continue-btn');
+            
+            // Tombol & Panel UI
+            const petunjukBtn = document.getElementById('petunjuk-btn');
+            const petunjukPanel = document.getElementById('petunjuk-panel');
+            const lanjutBtn = document.getElementById('lanjut-btn');
+            const hintBtn = document.getElementById('hint-btn');
+            const resetBtn = document.getElementById('reset-btn');
+
+            let score = 0;
+            let draggedItem = null;
+            let currentQuizItem = null;
+            
+            // --- Logika Tombol UI ---
+            petunjukBtn.addEventListener('click', () => petunjukPanel.classList.toggle('show'));
+            lanjutBtn.addEventListener('click', () => window.location.href = 'simulasienergi.html');
+            resetBtn.addEventListener('click', () => location.reload());
+            hintBtn.addEventListener('click', () => {
+                document.querySelectorAll('.item').forEach(item => {
+                    if (!item.parentElement.isEqualNode(dropArea)) {
+                        item.classList.add('hint-glow');
+                    }
+                });
+            });
+
+            // --- Inisialisasi Game ---
+            function initializeGame() {
+                draggableItemsContainer.innerHTML = '';
+                activeQuizData.forEach(itemData => {
+                    const img = document.createElement('img');
+                    img.id = itemData.id;
+                    img.src = itemData.src;
+                    img.className = 'item';
+                    img.draggable = true;
+                    
+                    // Logika Posisi Acak
+                    const gameRect = document.getElementById('game-world').getBoundingClientRect();
+                    const itemSize = 100; // Ukuran item
+                    const buffer = 80; // Jarak dari tepi
+                    img.style.top = `${Math.random() * (gameRect.height - itemSize - buffer) + buffer / 2}px`;
+                    img.style.left = `${Math.random() * (gameRect.width - itemSize)}px`;
+
+                    draggableItemsContainer.appendChild(img);
+                });
+                addDragListenersToItems();
+            }
+
+            function addDragListenersToItems() {
+                document.querySelectorAll('.item').forEach(item => {
+                    item.addEventListener('dragstart', handleDragStart);
+                    item.addEventListener('dragend', handleDragEnd);
+                    // Hilangkan glow saat item disentuh/di-drag
+                    item.addEventListener('mousedown', () => item.classList.remove('hint-glow'));
+                });
+            }
+
+            // --- Logika Drag and Drop untuk Item ---
+            function handleDragStart(e) {
+                draggedItem = e.target;
+                setTimeout(() => e.target.classList.add('dragging'), 0);
+            }
+
+            function handleDragEnd(e) {
+                e.target.classList.remove('dragging');
+            }
+
+            dropArea.addEventListener('dragover', e => {
+                e.preventDefault();
+                dropArea.classList.add('hovered');
+            });
+
+            dropArea.addEventListener('dragleave', () => dropArea.classList.remove('hovered'));
+
+            dropArea.addEventListener('drop', e => {
+                e.preventDefault();
+                dropArea.classList.remove('hovered');
+                if (draggedItem) {
+                    draggedItem.remove(); // Hapus item dari daftar
+                    currentQuizItem = activeQuizData.find(item => item.id === draggedItem.id);
+                    showQuizModal(currentQuizItem);
+                }
+            });
+
+            // --- Logika untuk membuat Drop Area bisa dipindahkan ---
+            let isDraggingBox = false;
+            let offsetX, offsetY;
+
+            dropArea.addEventListener('mousedown', e => {
+                isDraggingBox = true;
+                offsetX = e.clientX - dropArea.getBoundingClientRect().left;
+                offsetY = e.clientY - dropArea.getBoundingClientRect().top;
+                dropArea.style.cursor = 'grabbing';
+            });
+
+            document.addEventListener('mousemove', e => {
+                if (!isDraggingBox) return;
+                const gameRect = document.getElementById('game-world').getBoundingClientRect();
+                let newLeft = e.clientX - offsetX;
+                let newTop = e.clientY - offsetY;
+                
+                // Batasi pergerakan di dalam layar
+                if (newLeft < 0) newLeft = 0;
+                if (newTop < 0) newTop = 0;
+                if (newLeft + dropArea.offsetWidth > gameRect.width) newLeft = gameRect.width - dropArea.offsetWidth;
+                if (newTop + dropArea.offsetHeight > gameRect.height) newTop = gameRect.height - dropArea.offsetHeight;
+
+                dropArea.style.left = `${newLeft}px`;
+                dropArea.style.top = `${newTop}px`;
+                dropArea.style.bottom = 'auto'; // Hapus properti bottom
+                dropArea.style.transform = 'none'; // Hapus transform
+            });
+
+            document.addEventListener('mouseup', () => {
+                isDraggingBox = false;
+                dropArea.style.cursor = 'move';
+            });
+            
+            // --- Logika Kuis di Modal ---
+            function showQuizModal(item) {
+                modalMessage.textContent = item.question;
+                modalOptions.innerHTML = '';
+                modalExplanation.innerHTML = '';
+                continueBtn.style.display = 'none';
+                
+                item.options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.onclick = () => checkAnswer(option, item);
+                    modalOptions.appendChild(button);
+                });
+                modal.style.display = 'flex';
+                modal.querySelector('.modal-content').className = 'modal-content';
+            }
+
+            function checkAnswer(selectedOption, item) {
+                const isCorrect = selectedOption === item.answer;
+                modalOptions.innerHTML = ''; // Sembunyikan pilihan setelah menjawab
+
+                if (isCorrect) {
+                    score += 20;
+                    modalMessage.textContent = `BENAR! Poin kamu menjadi ${score}!`;
+                    modal.querySelector('.modal-content').classList.add('correct');
+                } else {
+                    modalMessage.textContent = "Yahh, jawabanmu kurang tepat.";
+                    modalExplanation.innerHTML = `<b>Penjelasan:</b> ${item.explanation}`;
+                    modal.querySelector('.modal-content').classList.add('wrong');
+                }
+                updateScore();
+                continueBtn.style.display = 'block';
+            }
+
+            continueBtn.addEventListener('click', () => {
+                modal.style.display = 'none';
+                // Hapus item yang sudah dijawab dari array aktif
+                activeQuizData = activeQuizData.filter(item => item.id !== currentQuizItem.id);
+                if (activeQuizData.length === 0) {
+                    document.getElementById('game-world').innerHTML = `<h1 style="color:white; text-align:center; padding-top: 40vh; text-shadow: 2px 2px 4px #000;">Selamat! Kamu telah menyelesaikan semua pertanyaan dengan skor akhir ${score}!</h1>`;
+                }
+            });
+
+            function updateScore() {
+                scoreBoard.textContent = `Poin: ${score}`;
+            }
+
+            // Mulai Game
+            initializeGame();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Klasifikasi 16 Benda</title>
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+  background: #f0f8ff;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Popup instruksi */
+#popup {
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background: rgba(0,0,0,0.8);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index: 10;
+}
+#popup .content {
+  background:white;
+  padding:20px;
+  border-radius:12px;
+  width:550px;
+  text-align:left;
+}
+#popup button {
+  margin-top:20px;
+  padding:10px 20px;
+  font-size:18px;
+  cursor:pointer;
+}
+
+/* Status */
+#status {
+  position: fixed;
+  top:10px; left:10px;
+  background: rgba(255,255,255,0.8);
+  padding:10px;
+  border-radius:8px;
+  font-size:16px;
+  z-index: 3;
+}
+
+/* Area benda draggable (di atas) */
+#dragArea {
+  position: fixed;
+  top: 60px; left: 20px; right: 20px;
+  height: 140px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  justify-content: flex-start;
+  overflow-x: auto;
+  background: rgba(255,255,255,0.3);
+  padding: 10px;
+  border-radius: 12px;
+}
+
+/* Benda draggable */
+.item {
+  width: 90px;
+  cursor: grab;
+  user-select: none;
+}
+
+/* Target kategori */
+.targets {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-around;
+  gap: 20px;
+}
+
+.target {
+  width: 150px;
+  height: 150px;
+  border: 2px dashed #333;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: #333;
+  background: rgba(255,255,255,0.3);
+  transition: 0.3s;
+}
+.target.correct {
+  border-color: green;
+  background: rgba(100,255,100,0.5);
+}
+.target.wrong {
+  border-color: red;
+  background: rgba(255,100,100,0.5);
+}
+
+/* Tombol lanjut */
+#nextBtn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: green;
+  color: white;
+  padding: 10px 20px;
+  font-size: 18px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  display:none;
+}
+</style>
+</head>
+<body>
+
+<!-- Popup Instruksi -->
+<div id="popup">
+  <div class="content">
+    <h2>Klasifikasi Benda</h2>
+    <p>Drag & drop benda yang telah dikumpulkan ke kategori yang sesuai:</p>
+    <ul>
+      <li>Feromagnetik</li>
+      <li>Non-Feromagnetik</li>
+    </ul>
+    <p>Skor:</p>
+    <ul>
+      <li>Benda ditempatkan benar skor akan bertambah 1</li>
+      <li>Benda salah kategori skor akan berkurang 1</li>
+    </ul>
+    <p>Setelah semua benda dicocokkan, tombol <b>Lanjut ke Skor Akhir</b> akan muncul.</p>
+    <button id="startBtn">Mulai</button>
+  </div>
+</div>
+
+<!-- Status -->
+<div id="status">
+  🎯 Skor: <span id="score">0</span>
+</div>
+
+<!-- Area benda draggable -->
+<div id="dragArea"></div>
+
+<!-- Target kategori -->
+<div class="targets">
+  <div class="target" data-category="Feromagnetik">Feromagnetik</div>
+  <div class="target" data-category="Non-Feromagnetik">Non-Feromagnetik</div>
+</div>
+
+<!-- Tombol lanjut -->
+<button id="nextBtn">Lanjut ke Skor Akhir</button>
+
+<script>
+// Data 16 benda
+const benda = [
+  {id:'piring', src:'images/benda/piring.png', category:'Non-Feromagnetik'},
+  {id:'gelas', src:'images/benda/gelas.png', category:'Non-Feromagnetik'},
+  {id:'topi', src:'images/benda/topi.png', category:'Non-Feromagnetik'},
+  {id:'sendok', src:'images/benda/sendok.png', category:'Feromagnetik'},
+  {id:'garpuh', src:'images/benda/garpuh.png', category:'Feromagnetik'},
+  {id:'kunci', src:'images/benda/kunci.png', category:'Feromagnetik'},
+  {id:'paku', src:'images/benda/paku.png', category:'Feromagnetik'},
+  {id:'pulpen', src:'images/benda/pulpen.png', category:'Non-Feromagnetik'},
+  {id:'penggaris', src:'images/benda/penggaris.png', category:'Non-Feromagnetik'},
+  {id:'botol', src:'images/benda/botol.png', category:'Non-Feromagnetik'},
+  {id:'buku', src:'images/benda/buku.png', category:'Non-Feromagnetik'},
+  {id:'pensil', src:'images/benda/pensil.png', category:'Non-Feromagnetik'},
+  {id:'penghapus', src:'images/benda/penghapus.png', category:'Non-Feromagnetik'},
+  {id:'paper_klip', src:'images/benda/paper_klip.png', category:'Feromagnetik'},
+  {id:'gunting', src:'images/benda/gunting.png', category:'Feromagnetik'},
+  {id:'tempat_pensil', src:'images/benda/tempat_pensil.png', category:'Non-Feromagnetik'}
+];
+
+let score = 0;
+let matchedCount = 0;
+
+// Popup mulai
+document.getElementById("startBtn").addEventListener("click", ()=>{
+  document.getElementById("popup").style.display = "none";
+  renderItems();
+});
+
+// Render benda
+function renderItems(){
+  const dragArea = document.getElementById("dragArea");
+  benda.forEach(b=>{
+    const img = document.createElement("img");
+    img.src = b.src;
+    img.id = b.id;
+    img.classList.add("item");
+    img.draggable = true;
+    img.dataset.category = b.category;
+    dragArea.appendChild(img);
+    img.addEventListener("dragstart", dragStart);
+  });
+}
+
+// Drag & Drop
+let draggedItem = null;
+function dragStart(e){
+  draggedItem = e.target;
+  e.dataTransfer.setData("text/plain", e.target.id);
+}
+
+// Target drop
+document.querySelectorAll(".target").forEach(t=>{
+  t.addEventListener("dragover", e=> e.preventDefault());
+  t.addEventListener("drop", e=>{
+    e.preventDefault();
+    if(!draggedItem) return;
+    const targetCategory = t.dataset.category;
+    const itemCategory = draggedItem.dataset.category;
+    if(itemCategory === targetCategory){
+      score += 1;
+      t.classList.add("correct");
+      t.classList.remove("wrong");
+    } else {
+      score -= 1;
+      t.classList.add("wrong");
+      t.classList.remove("correct");
+    }
+    document.getElementById("score").innerText = score;
+    draggedItem.style.display = "none";
+    matchedCount++;
+    if(matchedCount === benda.length){
+      document.getElementById("nextBtn").style.display = "block";
+    }
+    draggedItem = null;
+  });
+});
+
+// Tombol lanjut ke skor akhir
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  window.location.href="skor_akhir.html";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Misi kelas</title>
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  width: 100vw;
+  background: url('images/bg_sekolah.jpg') no-repeat center center;
+  background-size: cover;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Popup instruksi */
+#popup {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+#popup .content {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  text-align: center;
+  width: 400px;
+}
+#popup button {
+  margin-top: 20px;
+  padding: 10px 20px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* Benda */
+.item {
+  position: absolute;
+  cursor: pointer;
+  width: 100px;
+  z-index: 2;
+  transition: transform 0.3s;
+}
+.item.found {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Animasi skor */
+.plusOne {
+  position: absolute;
+  color: yellow;
+  font-weight: bold;
+  font-size: 20px;
+  animation: rise 1s ease-out forwards;
+  z-index: 5;
+}
+@keyframes rise {
+  from {opacity: 1; transform: translateY(0);}
+  to {opacity: 0; transform: translateY(-40px);}
+}
+
+/* Highlight hint */
+.highlight {
+  animation: blink 1s infinite;
+  border: 3px solid red;
+  border-radius: 10px;
+}
+@keyframes blink {
+  0% {box-shadow: 0 0 10px red;}
+  50% {box-shadow: 0 0 20px yellow;}
+  100% {box-shadow: 0 0 10px red;}
+}
+
+/* Panel status */
+#status {
+  position: fixed;
+  top: 10px; left: 10px;
+  background: rgba(255,255,255,0.8);
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 16px;
+  z-index: 3;
+}
+
+/* Daftar benda di kiri */
+#daftarBenda {
+  position: fixed;
+  top: 100px; left: 10px;
+  background: rgba(255,255,255,0.9);
+  padding: 10px 15px;
+  border-radius: 12px;
+  z-index: 3;
+}
+#daftarBenda li {
+  list-style: none;
+  margin: 3px 0;
+}
+#daftarBenda li.found {
+  color: green;
+  text-decoration: line-through;
+}
+
+/* Tombol */
+#hintBtn, #nextBtn {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  padding: 10px 20px;
+  font-size: 18px;
+  background: orange;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  z-index: 3;
+}
+#nextBtn {
+  left: auto;
+  right: 20px;
+  background: green;
+  display: none;
+}
+#hintBtn:disabled {
+  background: gray;
+  cursor: not-allowed;
+}
+</style>
+</head>
+<body>
+
+<!-- POPUP INSTRUKSI -->
+<div id="popup">
+  <div class="content" style="text-align: left; width: 500px;">
+    <h2>Misi Kelas</h2>
+    <p>Waktu: <b>15 menit</b></p>
+    <p>Kumpulkan <b>10 benda</b> yang tersembunyi di kelas.</p>
+    <p><b>Aturan Skor:</b></p>
+    <ul>
+      <li>Menemukan benda secara langsung akan mendapatkan skor <b>1</b></li>
+      <li>Menemukan benda menggunakan tombol <b>Hint</b> akan mendapatkan skor <b>0.5</b></li>
+    </ul>
+    <p>Jika semua benda ditemukan sebelum waktu habis, tombol <b>Lanjut ke Rumah</b> akan muncul.</p>
+    <p>Jika waktu habis sebelum semua benda ditemukan, permainan akan otomatis lanjut ke misi rumah.</p>
+    <p>Jika siap, klik tombol <b>Mulai</b>!</p>
+    <button id="startBtn">Mulai</button>
+  </div>
+</div>
+
+
+
+<!-- Status -->
+<div id="status">
+  ⏱️ Waktu: <span id="timer">15:00</span><br>
+  🎯 Skor: <span id="score">0</span>
+</div>
+
+<!-- Daftar Benda -->
+<ul id="daftarBenda">
+  <li id="check_pensil">Pensil</li>
+  <li id="check_buku">Buku</li>
+  <li id="check_gunting">Gunting</li>
+  <li id="check_botol">Botol</li>
+  <li id="check_penghapus">Penghapus</li>
+  <li id="check_paper_klip">Paper Klip</li>
+  <li id="check_paku">Paku</li>
+  <li id="check_pulpen">Pulpen</li>
+  <li id="check_penggaris">Penggaris</li>
+  <li id="check_tempat_pensil">Tempat Pensil</li>
+</ul>
+
+<!-- Tombol -->
+<button id="hintBtn">Hint (2)</button>
+<button id="nextBtn">Lanjut ke Rumah</button>
+
+<!-- Benda tersembunyi -->
+<img src="images/benda/pensil.png" class="item" id="pensil">
+<img src="images/benda/buku.png" class="item" id="buku">
+<img src="images/benda/gunting.png" class="item" id="gunting">
+<img src="images/benda/botol.png" class="item" id="botol">
+<img src="images/benda/penghapus.png" class="item" id="penghapus">
+<img src="images/benda/paper_klip.png" class="item" id="paper_klip">
+<img src="images/benda/paku.png" class="item" id="paku">
+<img src="images/benda/pulpen.png" class="item" id="pulpen">
+<img src="images/benda/penggaris.png" class="item" id="penggaris">
+<img src="images/benda/tempat_pensil.png" class="item" id="tempat_pensil">
+
+<script>
+let score = 0;
+let foundItems = [];
+let hintCount = 2;
+let timeLeft = 15*60; // 15 menit
+let hintActiveItem = null; // benda yang disorot hint
+
+// Atur posisi acak
+function randomizeItems(){
+  document.querySelectorAll(".item").forEach(item=>{
+    let x = Math.random() * (window.innerWidth - 120);
+    let y = Math.random() * (window.innerHeight - 200) + 80;
+    item.style.left = x+"px";
+    item.style.top = y+"px";
+  });
+}
+
+// Popup
+document.getElementById("startBtn").addEventListener("click", ()=>{
+  document.getElementById("popup").style.display = "none";
+  randomizeItems();
+  startTimer();
+});
+
+// Timer
+function startTimer(){
+  let timer = setInterval(()=>{
+    let minutes = Math.floor(timeLeft/60);
+    let seconds = timeLeft % 60;
+    document.getElementById("timer").innerText = 
+      `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+    if(timeLeft <= 0){
+      clearInterval(timer);
+      window.location.href="rumah.html"; // otomatis lanjut
+    }
+    timeLeft--;
+  },1000);
+}
+
+// Klik benda
+document.querySelectorAll(".item").forEach(item=>{
+  item.addEventListener("click", ()=>{
+    if(!foundItems.includes(item.id)){
+      foundItems.push(item.id);
+
+      // Skor: 1 klik biasa, 0.5 jika pakai hint
+      let points = (item === hintActiveItem) ? 0.5 : 1;
+      score += points;
+      document.getElementById("score").innerText = score;
+
+      item.classList.add("found");
+      document.getElementById("check_"+item.id).classList.add("found");
+
+      // Animasi skor
+      let plus = document.createElement("div");
+      plus.className="plusOne";
+      plus.innerText = (points===1) ? "+1" : "+0.5";
+      plus.style.left = (item.offsetLeft+20)+"px";
+      plus.style.top = (item.offsetTop-10)+"px";
+      document.body.appendChild(plus);
+      setTimeout(()=>plus.remove(),1000);
+
+      // Reset hint aktif jika benda ditemukan
+      if(item === hintActiveItem) hintActiveItem = null;
+
+      // Semua benda ketemu → tombol Next muncul
+      if(foundItems.length === 10){
+        document.getElementById("nextBtn").style.display = "block";
+      }
+    }
+  });
+});
+
+// Tombol Next
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  window.location.href="rumah.html"; 
+});
+
+// Hint
+document.getElementById("hintBtn").addEventListener("click", ()=>{
+  if(hintCount > 0){
+    let remaining = Array.from(document.querySelectorAll(".item"))
+      .filter(el => !foundItems.includes(el.id));
+    if(remaining.length > 0){
+      let target = remaining[Math.floor(Math.random()*remaining.length)];
+      hintActiveItem = target; // tandai benda hasil hint
+      target.classList.add("highlight");
+      setTimeout(()=> target.classList.remove("highlight"),4000);
+    }
+    hintCount--;
+    document.getElementById("hintBtn").innerText="Hint ("+hintCount+")";
+    if(hintCount<=0) document.getElementById("hintBtn").disabled=true;
+  }
+});
+</script>
+</body>
+</html>

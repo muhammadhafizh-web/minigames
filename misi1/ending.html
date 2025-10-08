@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hasil Akhir - Misi 1</title>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: Arial, sans-serif;
+      color: white;
+      text-align: center;
+    }
+
+    .background {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .bg-full {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+    }
+
+    .dialog {
+      background: rgba(0,0,0,0.7);
+      border-radius: 15px;
+      padding: 25px;
+      display: inline-block;
+      margin-top: 40px;
+      animation: fadeIn 1.5s ease-in-out;
+    }
+
+    #magneto {
+      width: 200px;
+      margin-top: 20px;
+      opacity: 0;
+      animation: fadeIn 2s forwards;
+      animation-delay: 1s;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9);}
+      to   { opacity: 1; transform: scale(1);}
+    }
+
+    #selamat {
+      margin-top: 15px;
+      font-weight: bold;
+      font-size: 20px;
+      color: yellow;
+      display: none;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 18px;
+      border: none;
+      border-radius: 8px;
+      background: green;
+      color: white;
+      cursor: pointer;
+      margin-top: 20px;
+      display: none;
+    }
+    button:hover { background: darkgreen; }
+  </style>
+</head>
+<body>
+  <div class="background">
+    <img src="images/bg_ending.jpg" class="bg-full" alt="Background">
+
+    <!-- Magneto -->
+    <img id="magneto" src="images/magneto.png" alt="Magneto">
+
+    <div class="dialog">
+      <h2>🎉 Hasil Akhir 🎉</h2>
+      <p>Poin Sekolah: <span id="s"></span></p>
+      <p>Poin Rumah: <span id="r"></span></p>
+      <p>Poin Klasifikasi: <span id="k"></span></p>
+      <h3>Total Skor: <span id="t"></span>/32</h3>
+
+      <p id="selamat">Selamat kamu berhasil menyelesaikan misi 1! 🎉</p>
+      <button id="backBtn">Kembali ke Home</button>
+    </div>
+  </div>
+
+  <script>
+    // Ambil skor dari localStorage
+    let s = parseInt(localStorage.getItem("poinSekolah")||0);
+    let r = parseInt(localStorage.getItem("poinRumah")||0);
+    let k = parseInt(localStorage.getItem("poinKlasifikasi")||0);
+
+    // Batas maksimum sesuai misi
+    if (s > 10) s = 10;
+    if (r > 6) r = 6;
+    if (k > 16) k = 16;
+
+    let total = s + r + k;
+
+    document.getElementById("s").innerText = s;
+    document.getElementById("r").innerText = r;
+    document.getElementById("k").innerText = k;
+    document.getElementById("t").innerText = total;
+
+    const selamatEl = document.getElementById("selamat");
+    const backBtn = document.getElementById("backBtn");
+
+    // Fungsi Text-to-Speech
+    function speak(text, callback) {
+      let utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "id-ID";
+      utterance.onend = callback;
+      speechSynthesis.speak(utterance);
+    }
+
+    // Jalankan setelah skor tampil
+    window.onload = () => {
+      setTimeout(() => {
+        selamatEl.style.display = "block";
+        speak("Selamat kamu berhasil menyelesaikan misi satu!", () => {
+          backBtn.style.display = "inline-block";
+        });
+      }, 1500);
+    };
+
+    // Tombol kembali
+    backBtn.addEventListener("click", () => {
+      speechSynthesis.cancel(); // stop suara
+      window.location.href = "../index.html"; // balik ke home
+    });
+  </script>
+</body>
+</html>

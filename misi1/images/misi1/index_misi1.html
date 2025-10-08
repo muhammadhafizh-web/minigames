@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Pembukaan</title>
+<style>
+body {
+  margin: 0;
+  padding: 0;
+  height: 100vh;
+  width: 100vw;
+  background: url('images/bg_pembuka.jpg') no-repeat center center;
+  background-size: cover;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+.magneto-container {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  width: 80%;
+  z-index: 1;
+}
+
+.magneto {
+  width: 250px;
+  height: auto;
+  margin-right: 20px;
+}
+
+#petunjukBox {
+  background: rgba(0,0,0,0.6);
+  padding: 15px;
+  border-radius: 10px;
+  max-width: 500px;
+  color: white;
+}
+
+#petunjuk {
+  font-size: 18px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+#startBtn {
+  margin-top: 15px;
+  padding: 10px 20px;
+  font-size: 18px;
+  display: none;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="magneto-container">
+  <img src="images/magneto.png" class="magneto" alt="Magneto" />
+  <div id="petunjukBox">
+    <p id="petunjuk"></p>
+    <button id="startBtn">Mulai Misi</button>
+  </div>
+</div>
+
+<script>
+const petunjukText = [
+  "Halo, aku Magneto!",
+  "Dalam permainan ini kamu akan mencari benda feromagnetik dan non feromagnetik di sekolah dan rumah.",
+  "Siap? Tekan tombol mulai ya!"
+];
+
+const petunjukElement = document.getElementById("petunjuk");
+const startBtn = document.getElementById("startBtn");
+
+let kalimatIndex = 0;
+let charIndex = 0;
+
+function ketikKalimat() {
+  if (kalimatIndex < petunjukText.length) {
+    if (charIndex === 0) {
+      // Mulai suara tiap kalimat
+      let msg = new SpeechSynthesisUtterance(petunjukText[kalimatIndex]);
+      msg.lang = "id-ID";
+      speechSynthesis.speak(msg);
+    }
+
+    if (charIndex < petunjukText[kalimatIndex].length) {
+      petunjukElement.textContent += petunjukText[kalimatIndex].charAt(charIndex);
+      charIndex++;
+      setTimeout(ketikKalimat, 50);
+    } else {
+      // jeda sebelum kalimat berikutnya
+      petunjukElement.textContent += "\n\n";
+      kalimatIndex++;
+      charIndex = 0;
+      setTimeout(ketikKalimat, 1200);
+    }
+  } else {
+    startBtn.style.display = "inline-block";
+  }
+}
+
+window.onload = ketikKalimat;
+
+// tombol mulai
+startBtn.addEventListener("click", () => {
+  speechSynthesis.cancel();
+  window.location.href = "sekolah.html";
+});
+</script>
+</body>
+</html>

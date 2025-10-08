@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Game Energi Alternatif</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f8ff;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    #game-container {
+      width: 1800px;
+      height: 1000px;
+      position: relative;
+      background: url('rumah.png') no-repeat center center;
+      background-size: cover;
+      border: 4px solid #4682b4;
+      border-radius: 15px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+
+    /* Tombol Home */
+    #home-btn {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      padding: 10px 20px;
+      background-color: #4682b4;
+      color: white;
+      font-weight: bold;
+      border-radius: 8px;
+      text-decoration: none;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+      transition: background-color 0.2s;
+      z-index: 1000;
+    }
+    #home-btn:hover {
+      background-color: #315f7d;
+    }
+
+    /* Lampu indikator */
+    #lamp {
+      position: absolute;
+      bottom: 300px;
+      right: 450px;
+      width: 80px;
+      filter: grayscale(100%);
+      transition: 0.3s;
+    }
+    #lamp.lit {
+      filter: none;
+    }
+
+    /* Area slot */
+    .board {
+      width: 120px;
+      height: 120px;
+      border: 2px dashed #ffffff00;
+      border-radius: 10px;
+      position: absolute;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: rgba(255, 255, 255, 0);
+      font-size: 14px;
+      font-weight: bold;
+      text-align: center;
+    }
+    .board.correct {
+      border: 2px solid rgba(255, 255, 255, 0);
+      background-color: rgba(255, 255, 255, 0);
+    }
+
+    /* Posisi slot */
+    #board-solar { top: 330px; right: 450px; }    /* atap tengah */
+    #board-wind { top: 200px; left: 470px; }      /* halaman kanan */
+    #board-water { bottom: 175px; left: 250px; }  /* halaman kiri bawah */
+
+    /* Komponen drag */
+    .components {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 20px;
+    }
+    .component {
+      width: 100px;
+      cursor: grab;
+    }
+
+    /* Pesan */
+    #message {
+      position: absolute;
+      bottom: 150px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 20px;
+      font-weight: bold;
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Tombol Home -->
+    <a href="../index.html" id="home-btn">🏠 Home</a>
+
+    <!-- Lampu indikator -->
+    <img src="lampu.png" id="lamp" alt="Lampu">
+
+    <!-- Slot-slot -->
+    <div class="board" id="board-solar" data-accept="solar">Slot Panel Surya</div>
+    <div class="board" id="board-wind" data-accept="wind">Slot Turbin</div>
+    <div class="board" id="board-water" data-accept="water">Slot Generator</div>
+
+    <!-- Komponen -->
+    <div class="components">
+      <img src="panelatap.png" id="solar" class="component" draggable="true" alt="Solar Panel">
+      <img src="turbinanginrumah.png" id="wind" class="component" draggable="true" alt="Turbin Angin">
+      <img src="generatorair.png" id="water" class="component" draggable="true" alt="Generator Air">
+    </div>
+
+    <!-- Pesan -->
+    <div id="message"></div>
+  </div>
+
+  <script>
+    const components = document.querySelectorAll('.component');
+    const boards = document.querySelectorAll('.board');
+    const message = document.getElementById('message');
+    const lamp = document.getElementById('lamp');
+
+    let correctCount = 0;
+
+    components.forEach(comp => {
+      comp.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('componentId', comp.id);
+      });
+    });
+
+    boards.forEach(board => {
+      board.addEventListener('dragover', e => e.preventDefault());
+      board.addEventListener('drop', e => {
+        e.preventDefault();
+        const compId = e.dataTransfer.getData('componentId');
+        const draggedComp = document.getElementById(compId);
+
+        if (board.dataset.accept === compId) {
+          if (!board.classList.contains('correct')) {
+            board.classList.add('correct');
+            board.innerHTML = '';
+            board.appendChild(draggedComp);
+            draggedComp.style.width = "100%";
+            draggedComp.style.cursor = "default";
+            correctCount++;
+            checkWin();
+          }
+        } else {
+          message.textContent = "Coba susun ulang!";
+          setTimeout(() => { message.textContent = ""; }, 2000);
+        }
+      });
+    });
+
+    function checkWin() {
+      if (correctCount === 3) {
+        lamp.classList.add('lit');
+        message.style.color = "black";
+        message.textContent = "Hebat! Lampu rumah menyala!";
+      }
+    }
+  </script>
+</body>
+</html>

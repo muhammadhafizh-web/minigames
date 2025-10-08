@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembangun Kota Cerdas</title>
+    <style>
+        /* CSS Utama */
+        :root {
+            --biru-cerah: #87ceeb;
+            --hijau-cerah: #98fb98;
+            --abu-polusi: #8D8B8B;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f8ff;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 1800px;
+            height: 1000px;
+            background-color: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+            border: 5px solid #4682b4;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-sizing: border-box;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 20px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .screen.active {
+            display: flex;
+        }
+        
+        #start-screen { background: linear-gradient(135deg, var(--biru-cerah), #4682b4); }
+        #end-screen-clean { background: linear-gradient(135deg, var(--hijau-cerah), #3cb371); }
+        #end-screen-polluted { background: linear-gradient(135deg, var(--abu-polusi), #555); }
+        
+        h1 { font-size: 2.5em; margin-bottom: 20px; }
+        h2 { font-size: 2em; }
+        
+        .button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #4682b4;
+            background-color: #fff;
+            border: 2px solid #4682b4;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-top: 20px;
+        }
+        .button:hover { background-color: #4682b4; color: #fff; }
+
+        /* Tampilan Game Utama */
+        #game-screen { display: block; }
+        #city-display {
+            width: 100%;
+            height: 100%;
+            background-image: url('kota.png'); /* Opsional: gambar latar kota */
+            background-color: var(--biru-cerah);
+            background-size: cover;
+            background-position: center;
+            position: relative;
+            border-radius: 15px
+        }
+
+        #smog-overlay {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: var(--abu-polusi);
+            opacity: 0;
+            transition: opacity 1s ease-in-out;
+            pointer-events: none; /* Agar tidak menghalangi klik */
+        }
+
+        #buildings-container {
+            position: absolute;
+            bottom: 10%; /* Posisi dasar bangunan */
+            width: 100%;
+            height: 40%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            gap: 20px;
+        }
+
+        .power-plant {
+            height: 100px;
+            transition: transform 0.5s;
+        }
+        .power-plant:hover { transform: scale(1.1); }
+
+        /* Panel UI */
+        #ui-panel .button {
+            padding: 10px 20px;
+            font-size: 1em;
+            margin-top: 0; /* Menghapus margin atas agar sejajar */
+            }
+        a.button {
+            text-decoration: none; /* Menghilangkan garis bawah pada link */
+            }
+        #ui-panel {
+            position: absolute;
+            top: 0;
+            width: 100%;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0);
+            color: white;
+            box-sizing: border-box;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #round-info, #air-quality-info { text-align: left; }
+        #air-quality-meter {
+            width: 150px;
+            height: 20px;
+            background: #555;
+            border-radius: 10px;
+            border: 1px solid white;
+            margin-top: 5px;
+        }
+        #air-quality-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #dc3545, #ffc107, #28a745);
+            background-size: 150px 20px;
+            background-position: 0 0;
+            border-radius: 10px;
+            transition: background-position 0.5s;
+        }
+
+        /* Modal Pilihan Energi */
+        #energy-choice-modal {
+            background-color: rgba(0,0,0,0.7);
+            z-index: 100;
+        }
+        #modal-content {
+            background: white;
+            color: #333;
+            padding: 30px;
+            border-radius: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+        .energy-option {
+            width: 150px;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .energy-option:hover { border-color: #4682b4; background: #f0f8ff; }
+        .energy-option img { width: 50px; height: 50px; }
+
+        /* === Tambahan untuk tombol Petunjuk & Home === */
+        #petunjuk-button, #home-button {
+            position: fixed;
+            top: 15px;
+            z-index: 2000;
+        }
+
+        #petunjuk-button { left: 15px; }
+        #home-button { left: 140px; }
+
+        #petunjuk-box {
+            position: absolute;
+            top: 70px;
+            left: 15px;
+            width: 400px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 15px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            padding: 20px;
+            overflow: hidden;
+            transform: translateY(-20px);
+            opacity: 0;
+            max-height: 0;
+            transition: all 0.4s ease;
+            z-index: 40;
+        }
+
+        #petunjuk-box.active {
+            opacity: 1;
+            transform: translateY(0);
+            max-height: 500px;
+        }
+    </style>
+</head>
+<body>
+<!-- 🔹 Tombol dan Panel Petunjuk + Home -->
+                <button id="petunjuk-button" class="button" onclick="togglePetunjuk()">Petunjuk</button>
+                <a href="..\index.html" id="home-button" class="button">Home</a>
+
+                <div id="petunjuk-box">
+                    <h3>Petunjuk</h3>
+                    <p>Pada bagian ini, kamu diminta untuk membangun sebuah kota dengan menggunakan pembangkit yang ramah energi.</p>
+                    <ol>
+                        <li>Klik pada tombol <strong>Bangun Pembangkit</strong> untuk memilih pembangkit mana yang kamu pilih dalam membangun kota.</li>
+                        <li>Setiap pembangkit yang kamu pilih memiliki energi dan tingkat polusi masing-masing. 
+                            Misalnya, jika kamu memilih <strong>PLTU Batu Bara</strong>, energi yang dihasilkan BESAR tetapi POLUSI tinggi.</li>
+                        <li>Jika kamu memilih pembangkit yang berpolusi tinggi maka kualitas udara semakin buruk.</li>
+                    </ol>
+                    <p><strong>Bangun kotamu bebas dari polusi!</strong></p>
+                </div>
+
+    <div id="game-container">
+        <div id="start-screen" class="screen active">
+            <h1>Pembangun Kota Cerdas</h1>
+            <p>Anda adalah walikota baru. Bangun kota ini dengan energi yang bijak!</p>
+            <button class="button" onclick="startGame()">Mulai Bangun</button>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div id="city-display">
+                <div id="buildings-container"></div>
+                <div id="smog-overlay"></div>
+            </div>
+            <div id="ui-panel">
+                <div style="display: flex; gap: 10px; align-items: center;">
+                   
+                    <button class="button" onclick="restartGame()">Reset</button>
+                </div>
+                <div id="air-quality-info">
+                    <h3 style="margin:0;">Kualitas Udara</h3>
+                    <div id="air-quality-meter"><div id="air-quality-bar"></div></div>
+                </div>
+                <div id="round-info">
+                    <h3 style="margin:0;">Pembangunan: 1</h3>
+                    <p style="margin:0;">Pembangkit Listrik</p>
+                </div>
+                <button class="button" id="build-button" onclick="showEnergyChoices(true)">Bangun Pembangkit</button>
+            </div>
+        </div>
+
+        <div id="energy-choice-modal" class="screen">
+            <div id="modal-content">
+                <div class="energy-option" onclick="buildPowerPlant('batubara')">
+                    <img src="pltu-batubara.png" alt="PLTU Batubara">
+                    <h4>PLTU Batubara</h4>
+                    <p>Energi: Besar, Polusi: Tinggi</p>
+                </div>
+                <div class="energy-option" onclick="buildPowerPlant('surya')">
+                    <img src="solarpanel.png" alt="Panel Surya">
+                    <h4>Panel Surya</h4>
+                    <p>Energi: Sedang, Polusi: Tidak Ada</p>
+                </div>
+                <div class="energy-option" onclick="buildPowerPlant('angin')">
+                    <img src="turbin-angin.png" alt="Turbin Angin">
+                    <h4>Turbin Angin</h4>
+                    <p>Energi: Sedang, Polusi: Tidak Ada</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="end-screen-clean" class="screen">
+            <h1>Visi Masa Depan Cerah! 🌞</h1>
+            <p>Selamat! Keputusan bijakmu menciptakan kota yang bersih, sehat, dan modern.</p>
+            <button class="button" onclick="restartGame()">Bangun Kota Lain</button>
+        </div>
+
+        <div id="end-screen-polluted" class="screen">
+            <h1>Visi Masa Depan Suram... 🌫️</h1>
+            <p>Sayang sekali, kota ini penuh polusi. Kualitas hidup warganya menurun.</p>
+            <button class="button" onclick="restartGame()">Coba Lagi</button>
+        </div>
+    </div>
+
+    <script>
+        const screens = document.querySelectorAll('.screen');
+        const roundInfo = document.querySelector('#round-info h3');
+        const roundNeeds = document.querySelector('#round-info p');
+        const airQualityBar = document.getElementById('air-quality-bar');
+        const smogOverlay = document.getElementById('smog-overlay');
+        const buildingsContainer = document.getElementById('buildings-container');
+        const buildButton = document.getElementById('build-button');
+        
+        const gameConfig = {
+            totalRounds: 3,
+            rounds: [
+                { needs: 100 },
+                { needs: 150 },
+                { needs: 200 }
+            ],
+            plants: {
+                batubara: { img: 'pltu-batubara.png', pollution: 25 },
+                surya: { img: 'solarpanel.png', pollution: -5 },
+                angin: { img: 'turbin-angin.png', pollution: -5 }
+            }
+        };
+
+        let currentRound = 0;
+        let airQuality = 100;
+
+        function showScreen(screenId) {
+            screens.forEach(screen => {
+                screen.classList.toggle('active', screen.id === screenId);
+            });
+        }
+
+        function startGame() {
+            currentRound = 0;
+            airQuality = 100;
+            buildingsContainer.innerHTML = '';
+            showScreen('game-screen');
+            startNewRound();
+        }
+
+        function startNewRound() {
+            currentRound++;
+            if (currentRound > gameConfig.totalRounds) {
+                endGame();
+                return;
+            }
+            roundInfo.textContent = `Tahun Pembangunan: ${currentRound}`;
+            roundNeeds.textContent = `Kebutuhan Listrik: ${gameConfig.rounds[currentRound-1].needs} MW`;
+            buildButton.disabled = false;
+        }
+
+        function showEnergyChoices(show) {
+            document.getElementById('energy-choice-modal').classList.toggle('active', show);
+        }
+
+        function buildPowerPlant(type) {
+            showEnergyChoices(false);
+            buildButton.disabled = true;
+            const plantData = gameConfig.plants[type];
+            const plantImg = document.createElement('img');
+            plantImg.src = plantData.img;
+            plantImg.className = 'power-plant';
+            buildingsContainer.appendChild(plantImg);
+            airQuality -= plantData.pollution;
+            airQuality = Math.max(0, Math.min(100, airQuality));
+            updateVisuals();
+            setTimeout(startNewRound, 1500);
+        }
+
+        function updateVisuals() {
+            const barPosition = ((100 - airQuality) / 100) * (150 - 20);
+            airQualityBar.style.backgroundPosition = `-${barPosition}px 0`;
+            const smogOpacity = (100 - airQuality) / 100;
+            smogOverlay.style.opacity = smogOpacity;
+        }
+
+        function endGame() {
+            if (airQuality >= 50) {
+                showScreen('end-screen-clean');
+            } else {
+                showScreen('end-screen-polluted');
+            }
+        }
+
+        function restartGame() {
+            showScreen('start-screen');
+        }
+
+        function togglePetunjuk() {
+            const petunjukBox = document.getElementById('petunjuk-box');
+            petunjukBox.classList.toggle('active');
+        }
+
+        showScreen('start-screen');
+    </script>
+</body>
+</html>

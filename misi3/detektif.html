@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detektif Energi: Misi Hemat Daya!</title>
+    <style>
+        /* CSS untuk Tampilan Game */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 1800px;
+            height: 1000px;
+            background-color: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            overflow: hidden;
+            position: relative;
+            border: 5px solid #4682b4;
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+        
+        #start-screen {
+            background: linear-gradient(135deg, #87ceeb, #4682b4);
+            color: white;
+        }
+
+        #end-screen {
+            background: linear-gradient(135deg, #98fb98, #3cb371);
+            color: white;
+        }
+        
+        h1 { font-size: 2.5em; margin-bottom: 20px; }
+        h2 { font-size: 2em; }
+        p { font-size: 1.2em; }
+        
+        .button {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #4682b4;
+            background-color: #fff;
+            border: 2px solid #4682b4;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .button:hover {
+            background-color: #4682b4;
+            color: #fff;
+        }
+
+        .button.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        #game-ui {
+            width: 100%;
+            padding: 10px;
+            background-color: #f0f0f000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        #score-display, #timer-display {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .room {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+        }
+
+        #ruang-tamu { background-image: url('kamartamu.png'); }
+        #kamar-tidur { background-image: url('kamartidur.png'); }
+
+        .interactive-object {
+            position: absolute;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .interactive-object:hover {
+            transform: scale(1.1);
+        }
+
+        .interactive-object.fixed {
+            cursor: default;
+            filter: grayscale(80%) opacity(0.7);
+        }
+
+        #tv { top: 45%; left: 18%; width: 65px; }
+        #lampu-ruangtamu { top: 0%; left: 75%; width: 400px; }
+        #charger { bottom: 15%; left: 3%; width: 100px; }
+        #ac { top: 10%; right: 15%; width: 150px; }
+        #lampu-tidur { bottom: 30%; left: 17%; width: 120px; }
+
+        #top-left-ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 101;
+            display: flex;
+            gap: 10px;
+        }
+
+        #petunjuk-box {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            background: rgba(255,255,255,0.95);
+            border: 2px solid #4682b4;
+            border-radius: 10px;
+            padding: 15px 20px;
+            width: 350px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transition: all 0.5s ease;
+            z-index: 100;
+        }
+
+        #petunjuk-box.show {
+            max-height: 550px;
+            opacity: 1;
+        }
+
+        #modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        #modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        #modal-choices button {
+            display: block;
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            font-size: 1em;
+        }
+    </style>
+</head>
+<body>
+    <div id="top-left-ui">
+        <button class="button" onclick="togglePetunjuk()">Petunjuk</button>
+        <button id="lanjut-button" class="button disabled" onclick="window.location.href='energialternatif.html'">Lanjut</button>
+    </div>
+
+    <div id="petunjuk-box">
+        <p><strong>Panduan Detektif Energi:</strong><br><br>
+        Pada <strong>Ruang Tamu</strong>, kamu diminta untuk mendeteksi benda apa saja yang menyebabkan boros energi, seperti:<br> 
+        - TV yang menyala sedangkan tidak ada yang menonton.<br> 
+        - Charger yang tercolok namun tidak ada yang di-charge.<br> 
+        - Lampu yang menyala pada siang hari.<br><br> 
+        Pada <strong>Kamar Tidur</strong>, kamu diminta untuk mendeteksi benda apa saja yang menyebabkan boros energi, seperti:<br> 
+        - Jendela yang terbuka saat AC menyala.<br> 
+        - Lampu yang menyala pada siang hari.<br><br> 
+        Temukan dan klik pada benda tersebut, kemudian pilih apa yang harus kamu lakukan pada benda tersebut.<br><br> 
+        <em>Selamat menginvestigasi, Detektif!</em> </p>
+    </div>
+    
+    <div id="game-container">
+        <div id="start-screen" class="screen active">
+            <h1>Detektif Energi</h1>
+            <p>Bantu hentikan pemborosan energi di rumah ini!</p>
+            <button class="button" onclick="startGame()">Mulai Misi!</button>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div id="game-ui">
+                <div id="nav-buttons">
+                    <button class="button" onclick="showRoom('ruang-tamu')">Ruang Tamu</button>
+                    <button class="button" onclick="showRoom('kamar-tidur')">Kamar Tidur</button>
+                </div>
+                <div id="score-display">Poin: 0</div>
+                <div id="timer-display">Waktu: 0d 0m 0d</div>
+            </div>
+
+            <div id="ruang-tamu" class="room screen">
+                <img src="tv.png" id="tv" class="interactive-object" onclick="checkObject('tv')" alt="TV menyala">
+                <img src="lampulangit.png" id="lampu-ruangtamu" class="interactive-object" onclick="checkObject('lampu-ruangtamu')" alt="Lampu menyala">
+                <img src="poweroutlet.png" id="charger" class="interactive-object" onclick="checkObject('charger')" alt="Charger tertancap">
+            </div>
+            
+            <div id="kamar-tidur" class="room screen">
+                 <img src="ac.png" id="ac" class="interactive-object" onclick="checkObject('ac')" alt="AC menyala">
+                 <img src="lampu-tidur.png" id="lampu-tidur" class="interactive-object" onclick="checkObject('lampu-tidur')" alt="Lampu tidur menyala">
+            </div>
+        </div>
+
+        <div id="end-screen" class="screen">
+            <h1>MISI SELESAI!</h1>
+            <h2 id="final-score"></h2>
+            <h2 id="final-time"></h2>
+            <p>Kamu adalah Detektif Energi yang hebat! Teruslah berhemat energi setiap hari ya!</p>
+            <button class="button" onclick="restartGame()">Main Lagi</button>
+        </div>
+    </div>
+
+    <div id="modal">
+        <div id="modal-content">
+            <p id="modal-question"></p>
+            <div id="modal-choices"></div>
+            <p id="modal-feedback" style="font-weight: bold; margin-top: 15px;"></p>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let tasksCompleted = 0;
+        const totalTasks = 5;
+
+        // Timer variables
+        let startTime, timerInterval;
+        const timerDisplay = document.getElementById('timer-display');
+        const lanjutButton = document.getElementById('lanjut-button');
+
+        const gameData = {
+            'tv': { question: 'TV menyala tapi tidak ada yang menonton. Apa yang harus kamu lakukan?', choices: ['Matikan TV-nya', 'Keraskan suaranya'], correctAnswer: 'Matikan TV-nya', feedback: 'Benar! +10 Poin!' },
+            'lampu-ruangtamu': { question: 'Lampu menyala padahal hari masih terang. Apa tindakanmu?', choices: ['Matikan lampu', 'Biarkan saja'], correctAnswer: 'Matikan lampu', feedback: 'Tepat sekali! +10 Poin!' },
+            'charger': { question: 'Charger ini tertancap tanpa HP. Apa yang kamu lakukan?', choices: ['Cabut chargernya', 'Biarkan saja'], correctAnswer: 'Cabut chargernya', feedback: 'Hebat! +10 Poin!' },
+            'ac': { question: 'AC menyala tapi jendela terbuka. Apa tindakanmu?', choices: ['Tutup jendela', 'Turunkan suhu AC'], correctAnswer: 'Tutup jendela', feedback: 'Pintar! +10 Poin!' },
+            'lampu-tidur': { question: 'Lampu kamar menyala padahal kamu keluar. Apa yang dilakukan?', choices: ['Matikan lampu', 'Biarkan saja'], correctAnswer: 'Matikan lampu', feedback: 'Bagus! +10 Poin!' }
+        };
+
+        function togglePetunjuk() {
+            document.getElementById('petunjuk-box').classList.toggle('show');
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            showRoom('ruang-tamu');
+            startTimer();
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            timerDisplay.textContent = `Waktu: ${minutes}m ${seconds}d`;
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60);
+            const seconds = elapsed % 60;
+            return `${minutes} menit ${seconds} detik`;
+        }
+
+        function showRoom(roomId) {
+            document.querySelectorAll('.room').forEach(room => room.classList.remove('active'));
+            document.getElementById(roomId).classList.add('active');
+        }
+
+        function checkObject(id) {
+            const data = gameData[id];
+            const modal = document.getElementById('modal');
+            const question = document.getElementById('modal-question');
+            const choices = document.getElementById('modal-choices');
+            const feedback = document.getElementById('modal-feedback');
+
+            if (document.getElementById(id).classList.contains('fixed')) return alert('Sudah hemat! Cari benda lain.');
+
+            question.textContent = data.question;
+            choices.innerHTML = '';
+            feedback.textContent = '';
+            modal.style.display = 'flex';
+
+            data.choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.textContent = choice;
+                btn.classList.add('button');
+                btn.onclick = () => checkAnswer(id, choice);
+                choices.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(id, answer) {
+            const data = gameData[id];
+            const feedback = document.getElementById('modal-feedback');
+
+            if (answer === data.correctAnswer) {
+                score += 10;
+                tasksCompleted++;
+                document.getElementById('score-display').textContent = `Poin: ${score}`;
+                feedback.textContent = data.feedback;
+                feedback.style.color = 'green';
+                document.getElementById(id).classList.add('fixed');
+            } else {
+                feedback.textContent = 'Jawaban kurang tepat!';
+                feedback.style.color = 'red';
+            }
+
+            setTimeout(() => {
+                document.getElementById('modal').style.display = 'none';
+                if (tasksCompleted === totalTasks) endGame();
+            }, 2000);
+        }
+
+        function endGame() {
+            const finalTime = stopTimer();
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('end-screen').classList.add('active');
+            document.getElementById('final-score').textContent = `Total Poinmu: ${score}`;
+            document.getElementById('final-time').textContent = `Waktu Selesai: ${finalTime}`;
+            lanjutButton.classList.remove('disabled');
+        }
+
+        function restartGame() {
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

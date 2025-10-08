@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Hasil Akhir</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="background ending">
+    <img src="images/bg_ending.jpg" class="bg-full">
+    <div class="dialog">
+      <h2>Hasil Akhir</h2>
+      <p>Poin Sekolah: <span id="s"></span></p>
+      <p>Poin Rumah: <span id="r"></span></p>
+      <p>Poin Klasifikasi: <span id="k"></span></p>
+      <h3>Total Skor: <span id="t"></span>/100</h3>
+      <button onclick="location.href='index.html'">Kembali ke Home</button>
+    </div>
+  </div>
+  <audio id="audioEnding" src="audio/ending.mp3" autoplay></audio>
+  <script>
+    let s = parseInt(localStorage.getItem("poinSekolah")||0);
+    let r = parseInt(localStorage.getItem("poinRumah")||0);
+    let k = parseInt(localStorage.getItem("poinKlasifikasi")||0);
+    document.getElementById("s").innerText = s;
+    document.getElementById("r").innerText = r;
+    document.getElementById("k").innerText = k;
+    let total = s + r + k;
+    document.getElementById("t").innerText = total;
+  </script>
+</body>
+</html>
